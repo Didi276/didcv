@@ -38,7 +38,18 @@ const PAGE_CSS = `
   .step-title { transition: color 0.25s ease; }
   .step-row:hover .step-num { color: #4f46e5; }
   .step-row:hover .step-title { color: #000; }
+  @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  .marquee-track { display: flex; gap: 14px; width: max-content; animation: marquee 48s linear infinite; }
+  .marquee-wrap:hover .marquee-track { animation-play-state: paused; }
 `
+
+// Vraies entreprises suivies dans la base d'offres directes (extrait de entreprisesData)
+const ENTREPRISES_VITRINE = [
+  'Decathlon', 'Doctolib', 'Qonto', 'Alan', 'BlaBlaCar', 'Back Market', 'Deezer',
+  'Ledger', 'Dataiku', 'Contentsquare', 'ManoMano', 'Spendesk', 'Ankorstore',
+  'Accor', 'Thales', 'LVMH', 'Sanofi', 'AXA', 'Danone', 'Schneider Electric',
+  'Michelin', 'Hermès', 'Veolia', 'Publicis Groupe',
+]
 
 // ── DOULEUR : les trois murs du candidat ──────────────────────
 const DOULEURS = [
@@ -299,6 +310,26 @@ export default function Home() {
       {/* Transition hero -> section suivante */}
       <div style={{ height: '160px', background: 'linear-gradient(to bottom, #0a0a0f, #ffffff)' }} />
 
+      {/* ─── BANDE ENTREPRISES RÉELLES ───────────────────────── */}
+      <section style={{ padding: isMobile ? '8px 0 40px' : '8px 0 56px', overflow: 'hidden' }}>
+        <p style={{ textAlign: 'center', fontSize: '13px', fontWeight: 600, letterSpacing: '0.4px', textTransform: 'uppercase', color: '#9ca3af', margin: '0 0 24px', padding: '0 20px' }}>
+          On suit en direct les recrutements de centaines d'entreprises
+        </p>
+        <div className="marquee-wrap" style={{ position: 'relative', WebkitMaskImage: 'linear-gradient(to right, transparent, #000 8%, #000 92%, transparent)', maskImage: 'linear-gradient(to right, transparent, #000 8%, #000 92%, transparent)' }}>
+          <div className="marquee-track">
+            {[...ENTREPRISES_VITRINE, ...ENTREPRISES_VITRINE].map((nom, i) => (
+              <span key={i} style={{
+                flexShrink: 0, fontSize: '15px', fontWeight: 700, color: '#52525b',
+                background: '#f4f4f7', border: '1px solid #ececf0', borderRadius: '10px',
+                padding: '10px 18px', whiteSpace: 'nowrap',
+              }}>
+                {nom}
+              </span>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* ─── DOULEUR : les trois murs ────────────────────────── */}
       <section ref={painRef} style={{ padding: diffPad, ...reveal(painInView) }}>
         <div style={{ maxWidth: '1000px', margin: '0 auto' }}>
@@ -454,6 +485,48 @@ export default function Home() {
             ))}
           </div>
 
+          {/* Avant / Après score ATS — exemple de ce que fait l'optimisation */}
+          <div style={{
+            marginTop: '40px', background: '#fff', border: '1px solid #ececf3', borderRadius: '20px',
+            padding: isMobile ? '28px 22px' : '40px', display: 'flex', flexDirection: isMobile ? 'column' : 'row',
+            alignItems: 'center', gap: isMobile ? '28px' : '48px',
+          }}>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: '13px', fontWeight: 700, letterSpacing: '0.4px', textTransform: 'uppercase', color: '#9ca3af', marginBottom: '10px' }}>
+                Exemple
+              </div>
+              <h3 style={{ fontSize: isMobile ? '22px' : '26px', fontWeight: 700, color: '#18181b', margin: '0 0 10px', letterSpacing: '-0.5px' }}>
+                Le même CV, optimisé pour l'offre.
+              </h3>
+              <p style={{ fontSize: '15px', color: '#6b7280', margin: 0, lineHeight: '1.65' }}>
+                DidJob mesure ton score ATS et réécrit ton CV sur les mots-clés de l'offre que tu vises. Voici l'effet de l'optimisation sur un CV type.
+              </p>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? '14px' : '20px', flexShrink: 0 }}>
+              {(() => {
+                const gauge = (label, val, col, bg) => (
+                  <div style={{ textAlign: 'center' }}>
+                    <div style={{
+                      width: isMobile ? '90px' : '108px', height: isMobile ? '90px' : '108px', borderRadius: '50%',
+                      background: bg, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      border: `3px solid ${col}`,
+                    }}>
+                      <span style={{ fontSize: isMobile ? '30px' : '36px', fontWeight: 700, color: col, letterSpacing: '-1px' }}>{val}</span>
+                    </div>
+                    <div style={{ fontSize: '13px', fontWeight: 600, color: '#71717a', marginTop: '10px' }}>{label}</div>
+                  </div>
+                )
+                return (
+                  <>
+                    {gauge('Avant', 54, '#9ca3af', '#f4f4f7')}
+                    <div style={{ fontSize: '26px', color: '#d4d4d8', fontWeight: 700, paddingBottom: '22px' }} aria-hidden>→</div>
+                    {gauge('Après', 92, '#4f46e5', '#eef2ff')}
+                  </>
+                )
+              })()}
+            </div>
+          </div>
+
           {TEMOIGNAGES.length > 0 && (
             <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(3, 1fr)', gap: '20px', marginTop: '40px' }}>
               {TEMOIGNAGES.map((t, i) => (
@@ -475,16 +548,16 @@ export default function Home() {
             L'offre
           </p>
           <h2 style={{ fontSize: isMobile ? '32px' : '50px', fontWeight: '700', letterSpacing: '-1.5px', margin: '0 0 20px', color: '#fff' }}>
-            Tout compris. Gratuit pour commencer.
+            Tout compris. 100% gratuit.
           </h2>
           <p style={{ fontSize: '18px', color: '#a1a1aa', margin: '0 0 40px', lineHeight: '1.7' }}>
-            Là où ces outils sont souvent vendus séparément et par abonnement, DidJob réunit la génération de CV, les lettres, les offres, l'entraînement aux entretiens et les formations au même endroit.
+            Là où ces outils sont souvent vendus séparément et par abonnement, DidJob réunit la génération de CV, les lettres, les offres, l'entraînement aux entretiens et les formations au même endroit. Sans abonnement, sans carte bancaire.
           </p>
           <div style={{ background: '#111119', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '20px', padding: isMobile ? '28px 22px' : '40px', textAlign: 'left', maxWidth: '460px', margin: '0 auto' }}>
-            <div style={{ fontSize: '14px', fontWeight: 700, color: '#818cf8', letterSpacing: '0.3px', textTransform: 'uppercase', marginBottom: '8px' }}>Pour commencer</div>
+            <div style={{ fontSize: '14px', fontWeight: 700, color: '#818cf8', letterSpacing: '0.3px', textTransform: 'uppercase', marginBottom: '8px' }}>Accès complet</div>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px', marginBottom: '24px' }}>
               <span style={{ fontSize: '48px', fontWeight: 700, color: '#fff', letterSpacing: '-1.5px' }}>Gratuit</span>
-              <span style={{ fontSize: '15px', color: '#71717a' }}>sans carte bancaire</span>
+              <span style={{ fontSize: '15px', color: '#71717a' }}>tout, sans carte</span>
             </div>
             {[
               'Génération de CV optimisé ATS',
