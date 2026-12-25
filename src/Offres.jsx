@@ -102,6 +102,7 @@ export default function Offres() {
   const [ajoutEnCours, setAjoutEnCours] = useState(false)
   const [user, setUser] = useState(null)
   const [savedIds, setSavedIds] = useState(new Set())
+  const [directSeulement, setDirectSeulement] = useState(false)
   const w = useWidth()
   const isMobile = w < 900
 
@@ -340,8 +341,11 @@ export default function Offres() {
 
   const filtreActif = typeContrat || experience || publieeDepuis || teletravail || salaireMin || tempsPartiel
 
+  const nbDirect = offres.filter(o => o.source === 'Direct').length
+
   // Tri client (le mélange "pertinence" vient déjà de l'API)
-  const offresAffichees = [...offres]
+  let offresAffichees = [...offres]
+  if (directSeulement) offresAffichees = offresAffichees.filter(o => o.source === 'Direct')
   if (triPar === 'date') {
     offresAffichees.sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0))
   } else if (triPar === 'salaire') {
@@ -352,6 +356,9 @@ export default function Offres() {
       if (sb === null) return -1
       return sb - sa
     })
+  } else {
+    // Pertinence : les candidatures directes (auprès de l'entreprise) remontent en tête
+    offresAffichees.sort((a, b) => (b.source === 'Direct' ? 1 : 0) - (a.source === 'Direct' ? 1 : 0))
   }
 
   const offreSelectionnee = offres.find(o => o.id === selectedId) || null
@@ -376,6 +383,14 @@ export default function Offres() {
             {offre.entreprise}
             {offre.lieu && <span> · {offre.lieu}</span>}
           </div>
+          {offre.source === 'Direct' && (
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', background: '#eef2ff', border: '1px solid #c7d2fe', borderRadius: '10px', padding: '12px 14px', marginBottom: '20px' }}>
+              <Zap size={16} color="#4338ca" style={{ flexShrink: 0, marginTop: '1px' }} />
+              <div style={{ fontSize: '13px', color: '#3730a3', lineHeight: '1.5' }}>
+                <strong>Candidature directe.</strong> Tu postules directement auprès de {offre.entreprise}, sans passer par un jobboard.
+              </div>
+            </div>
+          )}
           <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '20px' }}>
             {offre.type && <span style={{ fontSize: '11px', fontWeight: '500', padding: '3px 10px', borderRadius: '8px', background: '#f8f8f8', color: '#6b7280' }}>{offre.type}</span>}
             {offre.remote && <span style={{ fontSize: '11px', fontWeight: '500', padding: '3px 10px', borderRadius: '8px', background: '#f8f8f8', color: '#6b7280' }}>Télétravail</span>}
@@ -386,12 +401,18 @@ export default function Offres() {
               style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', flex: isMobile ? '1 1 auto' : '0 0 auto', padding: '11px 20px', background: '#0f0f1a', color: '#fff', border: 'none', borderRadius: '8px', fontSize: '14px', fontWeight: '600', cursor: 'pointer', fontFamily: 'inherit' }}>
               <Zap size={14} /> Générer mon CV
             </button>
-            {offre.url && (
+            {offre.url && (offre.source === 'Direct' ? (
+              <a href={offre.url} target="_blank" rel="noopener noreferrer"
+                onClick={() => { stockerOffreActive(offre); if (user) handleAjouterCandidature(offre) }}
+                style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', flex: isMobile ? '1 1 auto' : '0 0 auto', padding: '11px 20px', background: '#4f46e5', color: '#fff', border: '1px solid #4f46e5', borderRadius: '8px', fontSize: '14px', fontWeight: '600', cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'none' }}>
+                <ExternalLink size={14} /> Postuler en direct chez {offre.entreprise}
+              </a>
+            ) : (
               <a href={offre.url} target="_blank" rel="noopener noreferrer" onClick={() => stockerOffreActive(offre)}
                 style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px', flex: isMobile ? '1 1 auto' : '0 0 auto', padding: '11px 20px', background: 'transparent', color: '#374151', border: '1px solid #e5e7eb', borderRadius: '8px', fontSize: '14px', fontWeight: '600', cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'none' }}>
                 <ExternalLink size={14} /> Postuler
               </a>
-            )}
+            ))}
           </div>
         </div>
 
@@ -521,6 +542,12 @@ export default function Offres() {
             style={{ padding: '6px 14px', borderRadius: '8px', border: tempsPartiel ? '1px solid #0f0f1a' : '1px solid #e5e7eb', background: tempsPartiel ? '#0f0f1a' : 'transparent', color: tempsPartiel ? '#fff' : '#374151', fontSize: '13px', fontWeight: '500', cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' }}>
             Temps partiel
           </button>
+          {nbDirect > 0 && (
+            <button type="button" onClick={() => setDirectSeulement(v => !v)}
+              style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '6px 14px', borderRadius: '8px', border: directSeulement ? '1px solid #4f46e5' : '1px solid #c7d2fe', background: directSeulement ? '#4f46e5' : '#eef2ff', color: directSeulement ? '#fff' : '#4338ca', fontSize: '13px', fontWeight: '600', cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' }}>
+              <Zap size={13} /> Candidature directe · {nbDirect}
+            </button>
+          )}
           {filtreActif && (
             <button type="button" onClick={effacerFiltres}
               style={{ padding: '6px 12px', borderRadius: '8px', border: 'none', background: 'none', color: '#9ca3af', fontSize: '13px', fontWeight: '500', cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'underline' }}>
@@ -616,7 +643,9 @@ export default function Offres() {
                       {offre.remote && <span style={{ fontSize: '10px', fontWeight: '500', padding: '2px 8px', borderRadius: '6px', background: '#f8f8f8', color: '#9ca3af' }}>Télétravail</span>}
                       {offre.salaire && <span style={{ fontSize: '13px', color: '#111' }}>{offre.salaire}</span>}
                     </div>
-                    <span style={{ fontSize: '11px', color: '#c4c4c4' }}>{offre.source}</span>
+                    {offre.source === 'Direct'
+                      ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '10px', fontWeight: '700', padding: '2px 8px', borderRadius: '6px', background: '#eef2ff', color: '#4338ca' }}><Zap size={10} /> Candidature directe</span>
+                      : <span style={{ fontSize: '11px', color: '#c4c4c4' }}>{offre.source}</span>}
                   </div>
                 )
               })}
