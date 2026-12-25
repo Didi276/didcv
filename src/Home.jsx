@@ -32,24 +32,33 @@ const PAGE_CSS = `
     from { opacity: 0; transform: translateY(28px); }
     to   { opacity: 1; transform: translateY(0); }
   }
-  .feature-row { border-top: 1px solid #f0f0f0; }
-  .feature-row:last-child { border-bottom: 1px solid #f0f0f0; }
-  .feature-num { transition: color 0.25s ease; }
-  .feature-title { transition: color 0.25s ease; }
-  .feature-row:hover .feature-num { color: #4f46e5; }
-  .feature-row:hover .feature-title { color: #000; }
+  .step-row { border-top: 1px solid #ececf0; }
+  .step-row:last-child { border-bottom: 1px solid #ececf0; }
+  .step-num { transition: color 0.25s ease; }
+  .step-title { transition: color 0.25s ease; }
+  .step-row:hover .step-num { color: #4f46e5; }
+  .step-row:hover .step-title { color: #000; }
 `
 
-const DIFFERENCIATEURS = [
-  { titre: 'Discussion IA avant génération', desc: "Tu lui dis ce que tu veux mettre en avant. L'IA adapte chaque mot de ton CV." },
-  { titre: 'Score ATS intégré', desc: 'Ton CV analysé en temps réel. Tu sais exactement ce qui bloque les recruteurs.' },
-  { titre: "Entraînement aux entretiens", desc: 'Un recruteur IA disponible 24h/24. Avec le contexte exact de ton offre.' },
-  { titre: "Offres d'emploi intégrées", desc: 'Trouve une offre, génère ton CV, suis ta candidature. Tout au même endroit.' },
+// ── DOULEUR : les trois murs du candidat ──────────────────────
+const DOULEURS = [
+  { titre: 'Le filtre invisible', desc: "Avant même un recruteur, ta candidature passe souvent par un logiciel (ATS) qui écarte les CV mal structurés ou sans les bons mots-clés." },
+  { titre: 'La boîte noire', desc: "Envoyée sur un jobboard, ta candidature se noie dans une pile et n'atteint presque jamais la personne qui décide vraiment." },
+  { titre: "L'entretien à froid", desc: "Tu décroches enfin un rendez-vous, mais sans t'être entraîné une seule fois pour ce poste précis." },
+]
+
+// ── SOLUTION : ce que DidJob fait, mur par mur ────────────────
+// (le 2e élément reçoit le compteur réel d'entreprises à l'affichage)
+const SOLUTIONS = [
+  { titre: "Un CV taillé pour l'offre", desc: "L'IA lit l'offre que tu vises et génère un CV calé sur ses mots-clés exacts, avec un score ATS mesuré en temps réel." },
+  { titre: 'Les entreprises en direct', desc: "Des centaines d'entreprises qui recrutent en direct dans ta base. Tu postules sans passer par les jobboards." },
+  { titre: "L'entretien, préparé", desc: "Un recruteur IA qui connaît le contexte exact de ton offre, disponible 24h/24, avec un retour question par question." },
+  { titre: 'Tout au même endroit', desc: "Offres, CV, lettre de motivation, suivi des candidatures et formations réunis dans un seul outil." },
 ]
 
 const ETAPES = [
   { n: '01', titre: "Tu colles l'offre d'emploi", desc: "Le texte complet, copié depuis n'importe quel site d'emploi." },
-  { n: '02', titre: 'L\'IA génère ton CV et ta lettre', desc: 'Adaptés aux mots-clés de l\'offre, prêts en 30 secondes.' },
+  { n: '02', titre: "L'IA génère ton CV et ta lettre", desc: "Adaptés aux mots-clés de l'offre, prêts en 30 secondes." },
   { n: '03', titre: 'Tu télécharges et tu postules', desc: 'Un PDF propre, optimisé pour passer les filtres ATS.' },
 ]
 
@@ -78,6 +87,15 @@ const CAROUSEL_DEMO_CV = {
   centres_interet: ['Course à pied', 'Photographie', 'Cuisine'],
 }
 
+// ── PREUVE SOCIALE ────────────────────────────────────────────
+// Témoignages RÉELS uniquement. Laisse ce tableau vide tant que tu n'as
+// pas de vrais avis : la section ne s'affiche pas. Dès que tu ajoutes un
+// objet { texte, prenom, ville, poste }, le bloc témoignages apparaît
+// automatiquement sur la page. N'invente jamais d'avis ici.
+const TEMOIGNAGES = [
+  // { texte: "En deux jours j'avais trois réponses.", prenom: 'Julie', ville: 'Nantes', poste: 'Assistante RH' },
+]
+
 const FOOTER_LINKS = [
   ['Templates', '#templates'],
   ['Formations', '/formations'],
@@ -97,9 +115,12 @@ export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false)
   const w = useWidth()
   const isMobile = w < 768
-  const [diffRef, diffInView] = useInView()
+  const [painRef, painInView] = useInView()
+  const [solRef, solInView] = useInView()
   const [howRef, howInView] = useInView()
   const [templatesRef, templatesInView] = useInView()
+  const [proofRef, proofInView] = useInView()
+  const [offerRef, offerInView] = useInView()
   const [formationsRef, formationsInView] = useInView()
   const [stats, setStats] = useState({})
 
@@ -124,13 +145,22 @@ export default function Home() {
 
   const sectionPad = isMobile ? '64px 20px' : '96px 48px'
   const diffPad = isMobile ? '64px 20px' : '120px 48px'
-  const navLinks = [['#templates', 'Templates'], ['#how', 'Comment ça marche'], ['/formations', 'Formations']]
+  const navLinks = [['#how', 'Comment ça marche'], ['#templates', 'Templates'], ['#offre', 'Offre'], ['/formations', 'Formations']]
+
+  const nbEntreprises = stats.entreprises ? stats.entreprises.toLocaleString('fr-FR') : null
+  const nbDirectes = stats.directes ? stats.directes.toLocaleString('fr-FR') : null
+
+  const reveal = (inView) => ({
+    opacity: inView ? 1 : 0,
+    transform: inView ? 'translateY(0)' : 'translateY(24px)',
+    transition: 'opacity 0.7s ease, transform 0.7s ease',
+  })
 
   return (
     <div style={{ fontFamily: '"Satoshi","Inter",system-ui,sans-serif', color: '#111', background: '#fff', minHeight: '100vh' }}>
       <SEO
-        titre="Créez votre CV optimisé ATS en 30 secondes"
-        description="DidJob génère votre CV professionnel et votre lettre de motivation en 30 secondes grâce à l'IA. 77 templates, score ATS, offres d'emploi intégrées. Gratuit."
+        titre="Le CV qui passe les filtres ATS, en 30 secondes"
+        description="DidJob génère un CV optimisé pour les filtres ATS à partir de l'offre que tu vises, te connecte aux entreprises qui recrutent en direct et t'entraîne aux entretiens. Tout au même endroit. Gratuit pour commencer."
         url="https://did-job.com"
       />
       <style>{PAGE_CSS}</style>
@@ -216,15 +246,15 @@ export default function Home() {
           pointerEvents: 'none', zIndex: 0,
         }} />
         <div style={{
-          position: 'relative', zIndex: 1, maxWidth: '780px', margin: '0 auto', textAlign: 'center',
+          position: 'relative', zIndex: 1, maxWidth: '820px', margin: '0 auto', textAlign: 'center',
           padding: isMobile ? '96px 20px 72px' : '160px 48px 120px',
           animation: 'fadeUp 0.7s ease both',
         }}>
-          <h1 style={{ fontSize: isMobile ? '42px' : '80px', fontWeight: '700', color: '#fff', lineHeight: '1.05', letterSpacing: isMobile ? '-1px' : '-2.5px', margin: '0 0 24px' }}>
-            Ton prochain emploi commence par un CV parfait.
+          <h1 style={{ fontSize: isMobile ? '40px' : '76px', fontWeight: '700', color: '#fff', lineHeight: '1.05', letterSpacing: isMobile ? '-1px' : '-2.5px', margin: '0 0 24px' }}>
+            Décroche l'entretien.<br />On s'occupe du CV.
           </h1>
-          <p style={{ fontSize: '20px', color: '#a1a1aa', margin: '0 0 40px', lineHeight: '1.6', maxWidth: '520px', marginLeft: 'auto', marginRight: 'auto' }}>
-            Colle une offre. L'IA génère ton CV en 30 secondes.
+          <p style={{ fontSize: '20px', color: '#a1a1aa', margin: '0 0 40px', lineHeight: '1.6', maxWidth: '560px', marginLeft: 'auto', marginRight: 'auto' }}>
+            Colle l'offre qui t'intéresse. L'IA génère un CV optimisé pour franchir les filtres ATS en 30 secondes. Gratuit, sans carte.
           </p>
           <a href="/auth" style={{
             display: 'inline-block', fontWeight: '700', textDecoration: 'none', fontSize: '16px',
@@ -233,10 +263,10 @@ export default function Home() {
           }}>
             Créer mon CV gratuitement
           </a>
-          <div style={{ display: 'flex', gap: '32px', justifyContent: 'center', marginTop: '32px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: '32px', justifyContent: 'center', marginTop: '40px', flexWrap: 'wrap' }}>
             <div style={{ textAlign: 'center' }}>
               <div style={{ fontSize: '28px', fontWeight: 700, color: '#ffffff' }}>
-                {stats.directes ? `${stats.directes.toLocaleString('fr-FR')}+` : '—'}
+                {nbDirectes ? `${nbDirectes}+` : '—'}
               </div>
               <div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.5)', marginTop: '2px' }}>
                 offres directes
@@ -244,16 +274,14 @@ export default function Home() {
             </div>
             <div style={{ textAlign: 'center' }}>
               <div style={{ fontSize: '28px', fontWeight: 700, color: '#ffffff' }}>
-                {stats.entreprises ? `${stats.entreprises.toLocaleString('fr-FR')}+` : '—'}
+                {nbEntreprises ? `${nbEntreprises}+` : '—'}
               </div>
               <div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.5)', marginTop: '2px' }}>
                 entreprises qui recrutent
               </div>
             </div>
             <div style={{ textAlign: 'center' }}>
-              <div style={{ fontSize: '28px', fontWeight: 700, color: '#ffffff' }}>
-                Chaque jour
-              </div>
+              <div style={{ fontSize: '28px', fontWeight: 700, color: '#ffffff' }}>Chaque jour</div>
               <div style={{ fontSize: '12px', color: 'rgba(255,255,255,0.5)', marginTop: '2px' }}>
                 nouvelles offres
               </div>
@@ -269,28 +297,33 @@ export default function Home() {
       </div>
 
       {/* Transition hero -> section suivante */}
-      <div style={{ height: '200px', background: 'linear-gradient(to bottom, #0a0a0f, #ffffff)' }} />
+      <div style={{ height: '160px', background: 'linear-gradient(to bottom, #0a0a0f, #ffffff)' }} />
 
-      {/* ─── CE QUI NOUS DIFFÉRENCIE ─────────────────────────── */}
-      <section ref={diffRef} style={{ padding: diffPad, opacity: diffInView ? 1 : 0, transform: diffInView ? 'translateY(0)' : 'translateY(24px)', transition: 'opacity 0.7s ease, transform 0.7s ease' }}>
+      {/* ─── DOULEUR : les trois murs ────────────────────────── */}
+      <section ref={painRef} style={{ padding: diffPad, ...reveal(painInView) }}>
         <div style={{ maxWidth: '1000px', margin: '0 auto' }}>
-          <h2 style={{ fontSize: isMobile ? '32px' : '52px', fontWeight: '700', letterSpacing: '-1.5px', margin: '0 0 56px', color: '#0a0a0f', textAlign: 'left' }}>
-            Bien plus qu'un générateur de CV.
+          <p style={{ fontSize: '14px', fontWeight: 700, letterSpacing: '0.5px', textTransform: 'uppercase', color: '#4f46e5', margin: '0 0 16px' }}>
+            Le vrai problème
+          </p>
+          <h2 style={{ fontSize: isMobile ? '32px' : '52px', fontWeight: '700', letterSpacing: '-1.5px', margin: '0 0 24px', color: '#0a0a0f', textAlign: 'left' }}>
+            Chercher un emploi, c'est se heurter à trois murs.
           </h2>
-          <div>
-            {DIFFERENCIATEURS.map((d, i) => (
-              <div key={d.titre} className="feature-row" style={{
-                display: 'flex', flexDirection: isMobile ? 'column' : 'row',
-                alignItems: isMobile ? 'flex-start' : 'baseline', gap: isMobile ? '10px' : '40px',
-                padding: isMobile ? '28px 0' : '40px 0',
+          <p style={{ fontSize: '17px', color: '#6b7280', margin: '0 0 48px', lineHeight: '1.7', maxWidth: '560px' }}>
+            Le talent ne suffit pas. Entre toi et le poste, il y a trois obstacles invisibles qui éliminent la plupart des candidatures.
+          </p>
+          <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(3, 1fr)', gap: isMobile ? '28px' : '32px' }}>
+            {DOULEURS.map((d, i) => (
+              <div key={d.titre} style={{
+                background: '#faf7f7', border: '1px solid #f0eaea', borderRadius: '16px',
+                padding: '28px 24px',
               }}>
-                <div className="feature-num" style={{ fontSize: isMobile ? '40px' : '72px', fontWeight: '700', color: '#f0f0f0', width: isMobile ? 'auto' : '110px', flexShrink: 0, lineHeight: 1 }}>
-                  {String(i + 1).padStart(2, '0')}
+                <div style={{ fontSize: '28px', marginBottom: '12px' }} aria-hidden>
+                  {['🚫', '📭', '😰'][i]}
                 </div>
-                <h3 className="feature-title" style={{ fontSize: '24px', fontWeight: '700', color: '#18181b', margin: 0, minWidth: isMobile ? 'auto' : '300px', flexShrink: 0 }}>
+                <h3 style={{ fontSize: '19px', fontWeight: '700', color: '#18181b', margin: '0 0 8px' }}>
                   {d.titre}
                 </h3>
-                <p style={{ fontSize: '16px', color: '#6b7280', margin: 0, lineHeight: '1.7', maxWidth: '440px' }}>
+                <p style={{ fontSize: '15px', color: '#6b7280', margin: 0, lineHeight: '1.65' }}>
                   {d.desc}
                 </p>
               </div>
@@ -299,13 +332,49 @@ export default function Home() {
         </div>
       </section>
 
+      {/* ─── SOLUTION : DidJob abat les trois murs ───────────── */}
+      <section ref={solRef} style={{ padding: diffPad, paddingTop: 0, ...reveal(solInView) }}>
+        <div style={{ maxWidth: '1000px', margin: '0 auto' }}>
+          <p style={{ fontSize: '14px', fontWeight: 700, letterSpacing: '0.5px', textTransform: 'uppercase', color: '#4f46e5', margin: '0 0 16px' }}>
+            La solution
+          </p>
+          <h2 style={{ fontSize: isMobile ? '32px' : '52px', fontWeight: '700', letterSpacing: '-1.5px', margin: '0 0 56px', color: '#0a0a0f', textAlign: 'left' }}>
+            DidJob abat les trois murs.
+          </h2>
+          <div>
+            {SOLUTIONS.map((d, i) => {
+              const desc = (i === 1 && nbEntreprises)
+                ? `${nbEntreprises} entreprises qui recrutent en direct dans ta base. Tu postules sans passer par les jobboards.`
+                : d.desc
+              return (
+                <div key={d.titre} className="step-row" style={{
+                  display: 'flex', flexDirection: isMobile ? 'column' : 'row',
+                  alignItems: isMobile ? 'flex-start' : 'baseline', gap: isMobile ? '10px' : '40px',
+                  padding: isMobile ? '28px 0' : '36px 0',
+                }}>
+                  <div className="step-num" style={{ fontSize: isMobile ? '40px' : '64px', fontWeight: '700', color: '#eceaff', width: isMobile ? 'auto' : '100px', flexShrink: 0, lineHeight: 1 }}>
+                    {String(i + 1).padStart(2, '0')}
+                  </div>
+                  <h3 className="step-title" style={{ fontSize: '23px', fontWeight: '700', color: '#18181b', margin: 0, minWidth: isMobile ? 'auto' : '300px', flexShrink: 0 }}>
+                    {d.titre}
+                  </h3>
+                  <p style={{ fontSize: '16px', color: '#6b7280', margin: 0, lineHeight: '1.7', maxWidth: '440px' }}>
+                    {desc}
+                  </p>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      </section>
+
       {/* ─── COMMENT ÇA MARCHE ───────────────────────────────── */}
-      <section id="how" ref={howRef} style={{ background: '#0a0a0f', padding: sectionPad, opacity: howInView ? 1 : 0, transform: howInView ? 'translateY(0)' : 'translateY(24px)', transition: 'opacity 0.7s ease, transform 0.7s ease' }}>
+      <section id="how" ref={howRef} style={{ background: '#0a0a0f', padding: sectionPad, ...reveal(howInView) }}>
         <div style={{ maxWidth: '1100px', margin: '0 auto', textAlign: 'center' }}>
           <h2 style={{ fontSize: isMobile ? '32px' : '52px', fontWeight: '700', letterSpacing: '-1.5px', margin: '0 0 64px', color: '#fff' }}>
-            Trois étapes.
+            Trois étapes, trente secondes.
           </h2>
-          <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(3, 1fr)', gap: isMobile ? '48px' : '48px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(3, 1fr)', gap: '48px' }}>
             {ETAPES.map(s => (
               <div key={s.n} style={{ position: 'relative' }}>
                 <div style={{ position: 'absolute', top: '-36px', left: '50%', transform: 'translateX(-50%)', fontSize: '140px', fontWeight: '700', color: 'rgba(255,255,255,0.05)', lineHeight: 1, zIndex: 0, userSelect: 'none' }}>
@@ -322,11 +391,14 @@ export default function Home() {
       </section>
 
       {/* ─── TEMPLATES ───────────────────────────────────────── */}
-      <section id="templates" ref={templatesRef} style={{ padding: `${sectionPad.split(' ')[0]} 0`, opacity: templatesInView ? 1 : 0, transform: templatesInView ? 'translateY(0)' : 'translateY(24px)', transition: 'opacity 0.7s ease, transform 0.7s ease' }}>
+      <section id="templates" ref={templatesRef} style={{ padding: `${sectionPad.split(' ')[0]} 0`, ...reveal(templatesInView) }}>
         <div style={{ maxWidth: '1200px', margin: '0 auto', padding: isMobile ? '0 20px' : '0 48px' }}>
-          <h2 style={{ fontSize: isMobile ? '32px' : '52px', fontWeight: '700', letterSpacing: '-1.5px', margin: '0 0 40px', color: '#0a0a0f', textAlign: 'left' }}>
-            77 templates.
+          <h2 style={{ fontSize: isMobile ? '32px' : '52px', fontWeight: '700', letterSpacing: '-1.5px', margin: '0 0 12px', color: '#0a0a0f', textAlign: 'left' }}>
+            77 modèles, tous optimisés ATS.
           </h2>
+          <p style={{ fontSize: '17px', color: '#6b7280', margin: '0 0 40px', lineHeight: '1.7', maxWidth: '560px' }}>
+            Du plus sobre au plus graphique. Chaque modèle reste lisible par les logiciels de recrutement.
+          </p>
         </div>
 
         <div style={{ display: 'flex', gap: '16px', overflowX: 'auto', padding: isMobile ? '0 20px 12px' : '0 48px 12px' }}>
@@ -355,15 +427,91 @@ export default function Home() {
             <div style={{ width: '180px', height: '270px', borderRadius: '12px', background: '#f8f9ff', boxShadow: '0 1px 3px rgba(0,0,0,0.08)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '0 16px', transition: 'box-shadow 0.15s' }}
               onMouseEnter={e => e.currentTarget.style.boxShadow = '0 8px 24px rgba(0,0,0,0.12)'}
               onMouseLeave={e => e.currentTarget.style.boxShadow = '0 1px 3px rgba(0,0,0,0.08)'}>
-              <div style={{ fontSize: '20px', fontWeight: '700', color: '#4f46e5' }}>+32</div>
-              <div style={{ fontSize: '13px', fontWeight: '700', color: '#4338ca', marginTop: '6px' }}>Voir tous les templates</div>
+              <div style={{ fontSize: '20px', fontWeight: '700', color: '#4f46e5' }}>+69</div>
+              <div style={{ fontSize: '13px', fontWeight: '700', color: '#4338ca', marginTop: '6px' }}>Voir tous les modèles</div>
             </div>
           </a>
         </div>
       </section>
 
+      {/* ─── PREUVE ──────────────────────────────────────────── */}
+      <section ref={proofRef} style={{ background: '#f7f7fb', padding: sectionPad, ...reveal(proofInView) }}>
+        <div style={{ maxWidth: '1100px', margin: '0 auto' }}>
+          <h2 style={{ fontSize: isMobile ? '30px' : '46px', fontWeight: '700', letterSpacing: '-1.3px', margin: '0 0 48px', color: '#0a0a0f', textAlign: isMobile ? 'left' : 'center' }}>
+            Une vraie base, mise à jour chaque jour.
+          </h2>
+          <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr 1fr' : 'repeat(4, 1fr)', gap: isMobile ? '20px' : '24px' }}>
+            {[
+              [nbEntreprises ? `${nbEntreprises}+` : '—', 'entreprises qui recrutent en direct'],
+              [nbDirectes ? `${nbDirectes}+` : '—', 'offres accessibles sans jobboard'],
+              ['77', 'modèles de CV optimisés ATS'],
+              ['24h/24', 'entraînement aux entretiens'],
+            ].map(([chiffre, label], i) => (
+              <div key={i} style={{ background: '#fff', border: '1px solid #ececf3', borderRadius: '16px', padding: '28px 20px', textAlign: 'center' }}>
+                <div style={{ fontSize: isMobile ? '30px' : '40px', fontWeight: 700, color: '#4f46e5', letterSpacing: '-1px', lineHeight: 1 }}>{chiffre}</div>
+                <div style={{ fontSize: '13px', color: '#6b7280', marginTop: '10px', lineHeight: '1.5' }}>{label}</div>
+              </div>
+            ))}
+          </div>
+
+          {TEMOIGNAGES.length > 0 && (
+            <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(3, 1fr)', gap: '20px', marginTop: '40px' }}>
+              {TEMOIGNAGES.map((t, i) => (
+                <div key={i} style={{ background: '#fff', border: '1px solid #ececf3', borderRadius: '16px', padding: '24px' }}>
+                  <p style={{ fontSize: '15px', color: '#27272a', margin: '0 0 16px', lineHeight: '1.65' }}>« {t.texte} »</p>
+                  <div style={{ fontSize: '13px', fontWeight: 700, color: '#18181b' }}>{t.prenom}{t.ville ? `, ${t.ville}` : ''}</div>
+                  {t.poste && <div style={{ fontSize: '12px', color: '#9ca3af', marginTop: '2px' }}>{t.poste}</div>}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* ─── OFFRE / PRIX ────────────────────────────────────── */}
+      <section id="offre" ref={offerRef} style={{ background: '#0a0a0f', padding: sectionPad, ...reveal(offerInView) }}>
+        <div style={{ maxWidth: '720px', margin: '0 auto', textAlign: 'center' }}>
+          <p style={{ fontSize: '14px', fontWeight: 700, letterSpacing: '0.5px', textTransform: 'uppercase', color: '#818cf8', margin: '0 0 16px' }}>
+            L'offre
+          </p>
+          <h2 style={{ fontSize: isMobile ? '32px' : '50px', fontWeight: '700', letterSpacing: '-1.5px', margin: '0 0 20px', color: '#fff' }}>
+            Tout compris. Gratuit pour commencer.
+          </h2>
+          <p style={{ fontSize: '18px', color: '#a1a1aa', margin: '0 0 40px', lineHeight: '1.7' }}>
+            Là où ces outils sont souvent vendus séparément et par abonnement, DidJob réunit la génération de CV, les lettres, les offres, l'entraînement aux entretiens et les formations au même endroit.
+          </p>
+          <div style={{ background: '#111119', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '20px', padding: isMobile ? '28px 22px' : '40px', textAlign: 'left', maxWidth: '460px', margin: '0 auto' }}>
+            <div style={{ fontSize: '14px', fontWeight: 700, color: '#818cf8', letterSpacing: '0.3px', textTransform: 'uppercase', marginBottom: '8px' }}>Pour commencer</div>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px', marginBottom: '24px' }}>
+              <span style={{ fontSize: '48px', fontWeight: 700, color: '#fff', letterSpacing: '-1.5px' }}>Gratuit</span>
+              <span style={{ fontSize: '15px', color: '#71717a' }}>sans carte bancaire</span>
+            </div>
+            {[
+              'Génération de CV optimisé ATS',
+              'Lettre de motivation adaptée à l\'offre',
+              'Score ATS mesuré en temps réel',
+              'Accès aux offres et aux entreprises qui recrutent',
+              'Entraînement aux entretiens avec un recruteur IA',
+              'Formations choisies selon ton métier',
+            ].map((f, i) => (
+              <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', padding: '7px 0' }}>
+                <span style={{ color: '#4f46e5', fontWeight: 700, flexShrink: 0 }}>✓</span>
+                <span style={{ fontSize: '15px', color: '#d4d4d8', lineHeight: '1.5' }}>{f}</span>
+              </div>
+            ))}
+            <a href="/auth" style={{
+              display: 'block', textAlign: 'center', marginTop: '28px',
+              fontWeight: '700', textDecoration: 'none', fontSize: '16px',
+              background: '#4f46e5', color: '#fff', padding: '16px', borderRadius: '14px',
+            }}>
+              Créer mon CV gratuitement
+            </a>
+          </div>
+        </div>
+      </section>
+
       {/* ─── FORMATIONS ET ENTRETIEN ─────────────────────────── */}
-      <section ref={formationsRef} style={{ opacity: formationsInView ? 1 : 0, transform: formationsInView ? 'translateY(0)' : 'translateY(24px)', transition: 'opacity 0.7s ease, transform 0.7s ease' }}>
+      <section ref={formationsRef} style={{ ...reveal(formationsInView) }}>
         <div style={{ background: '#4f46e5', padding: sectionPad }}>
           <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
             <h2 style={{ fontSize: isMobile ? '30px' : '40px', fontWeight: '700', letterSpacing: '-1px', color: '#fff', margin: '0 0 16px' }}>
