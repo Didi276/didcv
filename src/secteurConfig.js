@@ -317,6 +317,41 @@ export function buildPromptCV(sourceCV, offreEmploi, secteur, config, nbExp, has
   // nbExp vaut 0 par défaut alors que le CV peut contenir plusieurs expériences
   // — appliquer ici la règle stricte "génère exactement 0 expérience, vérifie
   // avant de répondre" effacerait silencieusement tout le parcours du candidat.
+  // ── RÉGULATEUR DE DENSITÉ AUTOMATIQUE ──
+  // L'IA calibre la QUANTITÉ et la LONGUEUR du texte selon le volume du profil,
+  // pour qu'un CV d'une seule page soit toujours rempli de façon homogène — sans
+  // jamais inventer un fait, un chiffre, un employeur ou une techno absents du profil.
+  let densiteConsigne
+  if (nbExp === 0) {
+    // nbExp = 0 couvre DEUX cas indistincts : vrai débutant sans expérience, OU
+    // CV importé (texte collé) dont les expériences ne sont pas comptées. La
+    // consigne doit donc rester sûre dans les deux cas : développer généreusement
+    // ce qui EXISTE réellement (expériences présentes dans le texte ET formations),
+    // sans supposer qu'il n'y a pas d'expérience.
+    densiteConsigne = `   DENSITÉ ÉLEVÉE — REMPLIR LA PAGE À PARTIR DU CONTENU RÉEL :
+   - Pour chaque expérience présente dans le profil : 4 à 5 puces, chaque puce une phrase complète (contexte + action + résultat si un chiffre figure dans le profil).
+   - Développe aussi chaque formation : 3 à 4 puces (matières clés, projets menés, compétences acquises).
+   - Si le profil n'a vraiment aucune expérience, mets les formations, projets, stages et compétences en avant pour remplir la page.
+   - Accroche de 4 à 5 phrases.
+   - Objectif : remplir une page A4 entière avec du contenu RÉEL tiré du profil, jamais de remplissage artificiel ni d'invention.`
+  } else if (nbExp <= 3) {
+    densiteConsigne = `   PROFIL LÉGER (${nbExp} expérience(s)) — DENSITÉ ÉLEVÉE :
+   - Poste permanent (> 6 mois) : 4 à 5 puces. Stage/mission courte (≤ 6 mois) : 3 puces.
+   - Chaque puce est une PHRASE COMPLÈTE et développée : contexte de la mission + action menée (verbe d'action) + résultat ou impact (chiffre UNIQUEMENT s'il figure dans le profil, sinon impact qualitatif).
+   - Détaille aussi les descriptions de formation (2 à 3 lignes) et une accroche de 5 phrases.
+   - Enrichis le contexte à partir des éléments RÉELS du profil : reformule et développe ce qui est fourni, n'invente ni mission, ni employeur, ni technologie, ni chiffre.
+   - Objectif : une page A4 bien remplie, sans vide et sans invention.`
+  } else if (nbExp === 4) {
+    densiteConsigne = `   PROFIL ÉQUILIBRÉ (4 expériences) — DENSITÉ MOYENNE :
+   - Poste permanent (> 6 mois) : 3 à 4 puces. Stage/mission courte (≤ 6 mois) : 2 puces.
+   - Chaque puce : phrase complète mais directe (action + résultat si chiffre présent dans le profil).`
+  } else {
+    densiteConsigne = `   PROFIL DENSE (${nbExp} expériences) — DENSITÉ RESSERRÉE :
+   - Poste permanent (> 6 mois) : 2 à 3 puces. Stage/mission courte (≤ 6 mois) : 2 puces.
+   - Puces concises et percutantes, une seule idée par puce.
+   - Priorise les expériences récentes et les plus pertinentes pour l'offre.`
+  }
+
   const regleExperiences = nbExp > 0
     ? `6. ⚠️ RÈGLE CRITIQUE — TOUTES LES EXPÉRIENCES SANS EXCEPTION ⚠️
    Le profil contient exactement ${nbExp} expérience(s).
@@ -349,9 +384,9 @@ RÈGLES ABSOLUES — À LIRE ET APPLIQUER TOUTES SANS EXCEPTION
    INTERDIT d'inventer : pourcentages, CA, volumes, durées non mentionnés.
    Si aucun chiffre disponible → formule la mission sans chiffre, sans placeholder.
 
-2. DISTINCTION STAGE / POSTE :
-   - Poste permanent (> 6 mois) : ${missionsPoste} missions maximum
-   - Stage ou mission courte (≤ 6 mois) : ${missionsStage} missions maximum
+2. DENSITÉ RÉDACTIONNELLE — RÉGULATEUR AUTOMATIQUE (calibré sur le volume du profil) :
+${densiteConsigne}
+   Dans tous les cas : distingue bien poste permanent (> 6 mois) et stage/mission courte (≤ 6 mois), et adapte la richesse du texte pour qu'une seule page A4 soit remplie harmonieusement, sans grand espace vide ni débordement.
 
 3. COMPÉTENCES ATS : entre 8 et 12 compétences. 1 à 3 mots par compétence.
    Utilise les mots-clés EXACTS de l'offre d'emploi.
